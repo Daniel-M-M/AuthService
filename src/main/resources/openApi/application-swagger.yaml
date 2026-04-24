@@ -1,0 +1,181 @@
+openapi: 3.1.0
+info:
+  title: Authentication Service - OpenAPI 3.0
+  description: Athentication
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Generated server url
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Authentication
+    description: Rest API - Authentication CRUD
+
+paths:
+  /login:
+    post:
+      operationId: loginUser
+      tags:
+        - Authentication
+      security: []
+      requestBody:
+        $ref: '#/components/requestBodies/LoginRequest'
+      responses:
+        "201":
+          $ref: '#/components/responses/LoginResponse'
+        "401":
+          $ref: '#/components/responses/ErrorResponseUnauthorized'
+        "500":
+          $ref: '#/components/responses/ErrorResponse'
+  /invite:
+    post:
+      operationId: inviteUser
+      tags:
+        - Authentication
+      requestBody:
+        $ref: '#/components/requestBodies/InviteRequest'
+      responses:
+        "201":
+          $ref: '#/components/responses/InviteResponse'
+        "401":
+          $ref: '#/components/responses/ErrorResponseUnauthorized'
+        "403":
+          $ref: '#/components/responses/ErrorResponseUnauthorized'
+        "409":
+          $ref: '#/components/responses/ErrorResponseConflict'
+        "500":
+          $ref: '#/components/responses/ErrorResponse'
+  /confirm:
+    post:
+      operationId: confirmUser
+      tags:
+        - Authentication
+      requestBody:
+        $ref: '#/components/requestBodies/ConfirmRequest'
+      responses:
+        "201":
+          $ref: '#/components/responses/LoginResponse'
+        "403":
+          $ref: '#/components/responses/ErrorResponseUnauthorized'
+        "500":
+          $ref: '#/components/responses/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      description: Bearer token using a JWT
+      type: http
+      scheme: Bearer
+      bearerFormat: JWT
+  requestBodies:
+    LoginRequest:
+      description: Richiesta di login
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              email:
+                type: string
+              password:
+                $ref: '#/components/schemas/Password'
+            required:
+              - email
+              - password
+    InviteRequest:
+      description: Invita un utente
+      content:
+        aplication/json:
+          schema:
+            type: object
+            properties:
+              email:
+                type: string
+              name:
+                type: string
+              surname:
+                type: string
+    ConfirmRequest:
+      description: Richiesta di conferma
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              uid:
+                type: string
+                format: uuid
+              cod:
+                type: string
+              password:
+                $ref: '#/components/schemas/Password'
+            required:
+              - uid
+              - cod
+              - password
+  responses:
+    LoginResponse:
+      description: JWT token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Token'
+    InviteResponse:
+      description: Utente
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/User'
+    ErrorResponseUnauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+    ErrorResponse:
+      description: Errore Generale
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+    ErrorResponseConflict:
+      description: Conflict Resource
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+  schemas:
+    Token:
+      type: object
+      properties:
+        jwtToken:
+          type: string
+    ErrorMessage:
+      type: object
+      properties:
+        error:
+          type: string
+    User:
+      type: object
+      properties:
+        uid:
+          type: string
+          format: uuid
+        name:
+          type: string
+        surname:
+          type: string
+        email:
+          type: string
+    Password:
+      type: string
+      pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{16}$'
+      minLength: 16
+      maxLength: 16
+      format: password
+      description: "Must be exactly 16 characters, with at least one uppercase, one lowercase, one digit, one special character"
+      example: "Secure@Pass1234!"
