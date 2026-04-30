@@ -3,6 +3,9 @@ package com.daniel.auth_service.service;
 
 import com.daniel.auth_service.data.entity.UserEntity;
 import com.daniel.auth_service.data.entity.UserRepository;
+import com.daniel.auth_service.exceptions.CredentialException;
+import com.daniel.auth_service.exceptions.UserNotFoundException;
+import com.daniel.auth_service.model.InviteUserRequest;
 import com.daniel.auth_service.service.model.LoginRequest;
 import com.daniel.auth_service.service.model.LoginResponse;
 import io.jsonwebtoken.*;
@@ -27,13 +30,32 @@ public class AuthenticationServices {
     @Autowired
     private UserRepository userRepository;
 
-    public LoginResponse login (LoginRequest loginRequest) throws NoSuchAlgorithmException {
+
+    public LoginResponse login (LoginRequest loginRequest) throws NoSuchAlgorithmException, UserNotFoundException, CredentialException {
 
         UserEntity userEntity = userRepository.findByEmail(loginRequest.getEmail());
 
-        assert userEntity != null;
+        if (userEntity == null) {
+            throw new UserNotFoundException(loginRequest.getEmail());
+        }
+
+        String hashedPassword = genHashPassword(loginRequest);
+
+        // Use constant-time comparison to prevent timing attacks
+        boolean checkPassed = MessageDigest.isEqual(
+                hashedPassword.getBytes(StandardCharsets.UTF_8),
+                userEntity.getPassword().getBytes(StandardCharsets.UTF_8)
+        );
+
+        if (!checkPassed) {
+            throw new CredentialException(loginRequest.getEmail());
+        }
 
         return new LoginResponse(genJwtToken(loginRequest, userEntity));
+    }
+
+    public void inviteUser (InviteUserRequest inviteUserRequest) throws NoSuchAlgorithmException {
+
     }
 
     public String genHashPassword (@NonNull LoginRequest loginRequest) throws NoSuchAlgorithmException {
@@ -52,19 +74,6 @@ public class AuthenticationServices {
     }
 
     public String genJwtToken (@NonNull LoginRequest loginRequest, UserEntity userEntity) throws NoSuchAlgorithmException {
-
-        String hashedPassword = genHashPassword(loginRequest);
-
-        // Use constant-time comparison to prevent timing attacks
-        boolean checkPassed = MessageDigest.isEqual(
-                hashedPassword.getBytes(StandardCharsets.UTF_8),
-                userEntity.getPassword().getBytes(StandardCharsets.UTF_8)
-        );
-
-        if (!checkPassed) {
-            log.info("Hashed password {} {}", hashedPassword, userEntity.getPassword());
-            log.error("Invalid password");
-        }
 
         SecretKey secretKey = Keys.hmacShaKeyFor("aB3dF6hJ9kM2nP5qS8tV1wX4yZ7cE0gI3lO6pR9uW2aD5fH8jL1nQ4sV7xY0bC3eG6iK9mP2rT5vX8z=".getBytes(StandardCharsets.UTF_8));
 
