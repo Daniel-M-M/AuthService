@@ -10,7 +10,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.TimeZone;
 
-@Configuration
+//@Configuration
 public class ObjectMapperConfig {
 
     @Bean
